@@ -9,10 +9,10 @@ Zero dependencies. Node.js only.
 ## Quick start
 
 ```bash
-apptest77 init # generate starter config + sample metrics
-apptest77 check # run rules, see your health score
-apptest77 check --detail # expand findings to show affected files
-apptest77 affected --base main # which scopes does your diff impact?
+apptest77 init                  # generate starter config + sample metrics
+apptest77 check                 # run rules, see your health score
+apptest77 check --detail        # expand findings to show affected files
+apptest77 affected --base main  # which scopes does your diff impact?
 ```
 
 ## What it does
@@ -20,46 +20,46 @@ apptest77 affected --base main # which scopes does your diff impact?
 ```
 $ apptest77 check
 
-apptest77 test governance linter
+apptest77  test governance linter
 
-Health: 58% F (coverage 72% x richness 81%)
+  Health:  58%  F  (coverage 72% x richness 81%)
 
-experience  ████████████░░░░ 76% (955/1250)
-perf-head   ██████████████░░ 88% (317/360)
-services    █████████░░░░░░░ 55% (375/680)
-──────────────────────────────────────────
-overall     ████████████░░░░ 72% (1647/2290)
+  experience  ████████████░░░░  76%  (955/1250)
+  perf-head   ██████████████░░  88%  (317/360)
+  services    █████████░░░░░░░  55%  (375/680)
+  ──────────────────────────────────────────
+  overall     ████████████░░░░  72%  (1647/2290)
 
-By test type
+  By test type
 
-playwright  █████████████░░░ 79% (652/830)
-browser     ████████████░░░░ 76% (365/480)
-smoke       ████░░░░░░░░░░░░ 24% (90/380)
-integration ██████████████░░ 90% (540/600)
+  playwright   █████████████░░░  79%  (652/830)
+  browser      ████████████░░░░  76%  (365/480)
+  smoke        ████░░░░░░░░░░░░  24%  (90/380)
+  integration  ██████████████░░  90%  (540/600)
 
-Findings (13)
+  Findings (13)
 
-✖ ERROR experience: 76.4% coverage (minimum: 80%)
-✖ ERROR services: 55.1% coverage (minimum: 80%)
-▲ WARN services/smoke: 180 statements, 0% own coverage
-▲ WARN experience: playwright is 100% redundant with
-integration (cheaper) [2 file(s) protected by regression specs]
-▲ WARN experience: integration covers 2 file(s) already proven by
-playwright regression specs - consider removing integration tests
+  ✖ ERROR  experience: 76.4% coverage (minimum: 80%)
+  ✖ ERROR  services: 55.1% coverage (minimum: 80%)
+  ▲ WARN   services/smoke: 180 statements, 0% own coverage
+  ▲ WARN   experience: playwright is 100% redundant with
+           integration (cheaper) [2 file(s) protected by regression specs]
+  ▲ WARN   experience: integration covers 2 file(s) already proven by
+           playwright regression specs - consider removing integration tests
 
-Insights
+  Insights
 
-▲ 1 ghost tier(s) detected: services/smoke.
-◆ 7 redundant tier(s) found. Cheaper strategies already cover the same files.
-✖ experience is closest to passing at 76.4% (needs 80%).
+  ▲  1 ghost tier(s) detected: services/smoke.
+  ◆  7 redundant tier(s) found. Cheaper strategies already cover the same files.
+  ✖  experience is closest to passing at 76.4% (needs 80%).
 
-Cross-coverage
+  Cross-coverage
 
-▲ experience: playwright covers 3 file(s) owned by integration at avg 87%
-▲ perf-head: browser covers 2 file(s) owned by playwright at avg 86%
+  ▲  experience: playwright covers 3 file(s) owned by integration at avg 87%
+  ▲  perf-head: browser covers 2 file(s) owned by playwright at avg 86%
 
-Rules: 1 passed, 3 errors, 10 warnings
-Scopes: 3 Strategies: 4
+  Rules: 1 passed, 3 errors, 10 warnings
+  Scopes: 3  Strategies: 4
 ```
 
 ## Config
@@ -69,45 +69,45 @@ One file. Single source of truth.
 ```js
 // apptest77.config.js
 export default {
-scopes: {
-experience: {
-include: ['experience/**'],
-strategies: ['playwright', 'browser', 'smoke', 'integration'],
-regressions: {
-// Playwright has specs that prove business rules for search.
-// Don't flag playwright as redundant for these files.
-playwright: ['experience/search/**']
-}
-},
-services: {
-include: ['services/**'],
-strategies: ['playwright', 'smoke', 'integration']
-}
-},
+  scopes: {
+    experience: {
+      include: ['experience/**'],
+      strategies: ['playwright', 'browser', 'smoke', 'integration'],
+      regressions: {
+        // Playwright has specs that prove business rules for search.
+        // Don't flag playwright as redundant for these files.
+        playwright: ['experience/search/**']
+      }
+    },
+    services: {
+      include: ['services/**'],
+      strategies: ['playwright', 'smoke', 'integration']
+    }
+  },
 
-strategies: {
-integration: { cost: 1 },
-smoke: { cost: 2 },
-browser: { cost: 3 },
-playwright: { cost: 4 }
-},
+  strategies: {
+    integration: { cost: 1 },
+    smoke:       { cost: 2 },
+    browser:     { cost: 3 },
+    playwright:  { cost: 4 }
+  },
 
-metrics: './metrics',
+  metrics: './metrics',
 
-source: {
-include: ['src/**/*.{js,ts}'],
-exclude: ['**/node_modules/**'],
-tests: ['**/*.test.*', '**/*.spec.*']
-},
+  source: {
+    include: ['src/**/*.{js,ts}'],
+    exclude: ['**/node_modules/**'],
+    tests: ['**/*.test.*', '**/*.spec.*']
+  },
 
-rules: {
-'min-coverage': { level: 'error', threshold: 80 },
-'no-ghost-scopes': { level: 'warn' },
-'no-redundant-tiers': { level: 'warn', margin: 5 },
-'no-dangle-tests': { level: 'error' },
-'no-stale-data': { level: 'warn', maxAgeDays: 7 },
-'no-unmapped': { level: 'warn' }
-}
+  rules: {
+    'min-coverage':       { level: 'error', threshold: 80 },
+    'no-ghost-scopes':    { level: 'warn' },
+    'no-redundant-tiers': { level: 'warn', margin: 5 },
+    'no-dangle-tests':    { level: 'error' },
+    'no-stale-data':      { level: 'warn', maxAgeDays: 7 },
+    'no-unmapped':        { level: 'warn' }
+  }
 };
 ```
 
@@ -117,7 +117,7 @@ If an expensive strategy (e.g. playwright) has dedicated specs that prove a busi
 
 ```js
 regressions: {
-playwright: ['experience/search/**', 'experience/checkout/**']
+  playwright: ['experience/search/**', 'experience/checkout/**']
 }
 ```
 
@@ -129,21 +129,21 @@ Flat files named `scope.strategy.json` in your metrics directory:
 
 ```
 metrics/
-experience.playwright.json
-experience.browser.json
-services.integration.json
+  experience.playwright.json
+  experience.browser.json
+  services.integration.json
 ```
 
 Each file:
 
 ```json
 {
-"summary": { "statements": 200, "covered": 180, "pct": 90 },
-"files": {
-"experience/layout/header.js": { "statements": 80, "covered": 75 },
-"experience/search/bar.js": { "statements": 120, "covered": 100 }
-},
-"timestamp": "2026-04-15T10:00:00Z"
+  "summary": { "statements": 200, "covered": 180, "pct": 90 },
+  "files": {
+    "experience/layout/header.js": { "statements": 80, "covered": 75 },
+    "experience/search/bar.js": { "statements": 120, "covered": 100 }
+  },
+  "timestamp": "2026-04-15T10:00:00Z"
 }
 ```
 
@@ -248,9 +248,9 @@ Health = coverage x richness.
 - **Richness** comes from the rule-engine - findings reduce it because ghosts, redundancy, stale data, and dangling tests mean the coverage number is less meaningful than it looks
 
 ```
-penalty = min(30, errors * 3 + warnings * 1)
+penalty  = min(30, errors * 3 + warnings * 1)
 richness = 100 - penalty
-health = coverage * richness / 100
+health   = coverage * richness / 100
 ```
 
 Grades: A (90+), B (80+), C (70+), D (60+), F (<60)
@@ -259,35 +259,35 @@ Grades: A (90+), B (80+), C (70+), D (60+), F (<60)
 
 ```
 apptest77/
-cli.js Entry point (5 commands)
-commands/
-check.js Run rules, compute score, format output
-run.js Discover batches, run tests with coverage
-report.js Coverage dashboard per app/test type
-affected.js Classify changes, resolve scope impact
-init.js Generate starter config
-core/
-config.js Load + validate apptest77.config.js
-context.js Build shared context from config + metrics
-rule-engine.js Run rules against context, collect findings
-score.js Health score = coverage x richness
-glob.js Minimal glob matching (zero deps)
-discover.js Filesystem discovery of apps/types/batches
-cross.js Cross-coverage detection between test types
-rules/
-index.js Rule registry
-min-coverage.js Threshold check per scope
-no-ghost-scopes.js Ghost detection (0% own coverage)
-no-redundant-tiers.js Redundancy with regression protection
-no-dangle-tests.js Dangling coverage for unknown scopes
-no-stale-data.js Metrics freshness check
-no-unmapped.js Ungoverned source files
-output/
-console.js Terminal output with scope/type bars + insights
-json.js Structured JSON for CI
-example/
-monorepo.config.js Example monorepo config
-metrics/ Example coverage data per scope/strategy
+  cli.js                 Entry point (5 commands)
+  commands/
+    check.js             Run rules, compute score, format output
+    run.js               Discover batches, run tests with coverage
+    report.js            Coverage dashboard per app/test type
+    affected.js          Classify changes, resolve scope impact
+    init.js              Generate starter config
+  core/
+    config.js            Load + validate apptest77.config.js
+    context.js           Build shared context from config + metrics
+    rule-engine.js       Run rules against context, collect findings
+    score.js             Health score = coverage x richness
+    glob.js              Minimal glob matching (zero deps)
+    discover.js          Filesystem discovery of apps/types/batches
+    cross.js             Cross-coverage detection between test types
+  rules/
+    index.js             Rule registry
+    min-coverage.js      Threshold check per scope
+    no-ghost-scopes.js   Ghost detection (0% own coverage)
+    no-redundant-tiers.js  Redundancy with regression protection
+    no-dangle-tests.js   Dangling coverage for unknown scopes
+    no-stale-data.js     Metrics freshness check
+    no-unmapped.js       Ungoverned source files
+  output/
+    console.js           Terminal output with scope/type bars + insights
+    json.js              Structured JSON for CI
+  example/
+    monorepo.config.js   Example monorepo config
+    metrics/             Example coverage data per scope/strategy
 ```
 
 ## Tests
@@ -300,4 +300,4 @@ npm test
 ## License
 
 MIT
-
+ 
