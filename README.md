@@ -1,17 +1,18 @@
 # apptest77
 
-Test governance linter. Health scores, rule-based checks, and change impact analysis for test suites at scale.
+Test governance linter for monorepos. Coverage dashboards, rule-based checks, cross-coverage detection, and change impact analysis.
 
-Think ESLint, but for your test strategy. Define scopes, attach test strategies, and get a governance health score from 0-100.
+Think ESLint, but for your test strategy. Define scopes, attach test strategies (playwright, browser, smoke, integration), and get a health score that factors in both coverage and rule-engine richness.
 
 Zero dependencies. Node.js only.
 
 ## Quick start
 
 ```bash
-apptest77 init                  # generate starter config + sample metrics
-apptest77 check                 # run all rules, see your health score
-apptest77 affected --base main  # which scopes does your diff impact?
+apptest77 init # generate starter config + sample metrics
+apptest77 check # run rules, see your health score
+apptest77 check --detail # expand findings to show affected files
+apptest77 affected --base main # which scopes does your diff impact?
 ```
 
 ## What it does
@@ -19,25 +20,46 @@ apptest77 affected --base main  # which scopes does your diff impact?
 ```
 $ apptest77 check
 
-apptest77  test governance linter
+apptest77 test governance linter
 
-  Health Score:  73/100  C
+Health: 58% F (coverage 72% x richness 81%)
 
-  Dimension              Score
-  ────────────────────── ────────
-  Coverage health        ████████░░░░ 18/30
-  Governance reach       █████████████ 25/25
-  Data freshness         █████████████ 15/15
-  Test efficiency        ██████░░░░░░ 15/30
+experience  ████████████░░░░ 76% (955/1250)
+perf-head   ██████████████░░ 88% (317/360)
+services    █████████░░░░░░░ 55% (375/680)
+──────────────────────────────────────────
+overall     ████████████░░░░ 72% (1647/2290)
 
-  Findings (3)
+By test type
 
-  ✖ ERROR min-coverage           auth: 40% coverage (minimum: 80%)
-  ▲ WARN  no-ghost-scopes        ui/unit: 100 statements, 0% own coverage
-  ▲ WARN  no-redundant-tiers     api: e2e is 95% redundant with unit (cheaper)
+playwright  █████████████░░░ 79% (652/830)
+browser     ████████████░░░░ 76% (365/480)
+smoke       ████░░░░░░░░░░░░ 24% (90/380)
+integration ██████████████░░ 90% (540/600)
 
-  Rules: 3 passed, 1 errors, 2 warnings
-  Scopes: 3
+Findings (13)
+
+✖ ERROR experience: 76.4% coverage (minimum: 80%)
+✖ ERROR services: 55.1% coverage (minimum: 80%)
+▲ WARN services/smoke: 180 statements, 0% own coverage
+▲ WARN experience: playwright is 100% redundant with
+integration (cheaper) [2 file(s) protected by regression specs]
+▲ WARN experience: integration covers 2 file(s) already proven by
+playwright regression specs - consider removing integration tests
+
+Insights
+
+▲ 1 ghost tier(s) detected: services/smoke.
+◆ 7 redundant tier(s) found. Cheaper strategies already cover the same files.
+✖ experience is closest to passing at 76.4% (needs 80%).
+
+Cross-coverage
+
+▲ experience: playwright covers 3 file(s) owned by integration at avg 87%
+▲ perf-head: browser covers 2 file(s) owned by playwright at avg 86%
+
+Rules: 1 passed, 3 errors, 10 warnings
+Scopes: 3 Strategies: 4
 ```
 
 ## Config
@@ -47,44 +69,59 @@ One file. Single source of truth.
 ```js
 // apptest77.config.js
 export default {
-  scopes: {
-    api: {
-      include: ['src/api/**'],
-      description: 'HTTP handlers, routing, middleware',
-      strategies: ['unit', 'integration', 'e2e']
-    },
-    auth: {
-      include: ['src/auth/**'],
-      strategies: ['unit', 'e2e']
-    }
-  },
+scopes: {
+experience: {
+include: ['experience/**'],
+strategies: ['playwright', 'browser', 'smoke', 'integration'],
+regressions: {
+// Playwright has specs that prove business rules for search.
+// Don't flag playwright as redundant for these files.
+playwright: ['experience/search/**']
+}
+},
+services: {
+include: ['services/**'],
+strategies: ['playwright', 'smoke', 'integration']
+}
+},
 
-  strategies: {
-    unit:        { cost: 0 },
-    integration: { cost: 1 },
-    smoke:       { cost: 2 },
-    browser:     { cost: 3 },
-    e2e:         { cost: 4 }
-  },
+strategies: {
+integration: { cost: 1 },
+smoke: { cost: 2 },
+browser: { cost: 3 },
+playwright: { cost: 4 }
+},
 
-  metrics: './metrics',
+metrics: './metrics',
 
-  source: {
-    include: ['src/**/*.{js,ts}'],
-    exclude: ['**/node_modules/**'],
-    tests: ['**/*.test.*', '**/*.spec.*']
-  },
+source: {
+include: ['src/**/*.{js,ts}'],
+exclude: ['**/node_modules/**'],
+tests: ['**/*.test.*', '**/*.spec.*']
+},
 
-  rules: {
-    'min-coverage':       { level: 'error', threshold: 80 },
-    'no-ghost-scopes':    { level: 'warn' },
-    'no-redundant-tiers': { level: 'warn', margin: 5 },
-    'no-orphan-tests':    { level: 'error' },
-    'no-stale-data':      { level: 'warn', maxAgeDays: 7 },
-    'no-unmapped':        { level: 'warn' }
-  }
+rules: {
+'min-coverage': { level: 'error', threshold: 80 },
+'no-ghost-scopes': { level: 'warn' },
+'no-redundant-tiers': { level: 'warn', margin: 5 },
+'no-dangle-tests': { level: 'error' },
+'no-stale-data': { level: 'warn', maxAgeDays: 7 },
+'no-unmapped': { level: 'warn' }
+}
 };
 ```
+
+### Regressions
+
+If an expensive strategy (e.g. playwright) has dedicated specs that prove a business rule or regression, mark those files as protected:
+
+```js
+regressions: {
+playwright: ['experience/search/**', 'experience/checkout/**']
+}
+```
+
+Protected files are excluded from redundancy checks against that strategy. Instead, if a cheaper tier also covers them, the cheaper tier is flagged as redundant for those files. The logic flips - playwright keeps its tests, the cheaper one should drop them.
 
 ## Metrics data
 
@@ -92,21 +129,21 @@ Flat files named `scope.strategy.json` in your metrics directory:
 
 ```
 metrics/
-  api.unit.json
-  api.e2e.json
-  auth.unit.json
+experience.playwright.json
+experience.browser.json
+services.integration.json
 ```
 
 Each file:
 
 ```json
 {
-  "summary": { "statements": 200, "covered": 180, "pct": 90 },
-  "files": {
-    "src/api/handler.js": { "statements": 80, "covered": 75 },
-    "src/api/router.js": { "statements": 60, "covered": 55 }
-  },
-  "timestamp": "2026-04-15T10:00:00Z"
+"summary": { "statements": 200, "covered": 180, "pct": 90 },
+"files": {
+"experience/layout/header.js": { "statements": 80, "covered": 75 },
+"experience/search/bar.js": { "statements": 120, "covered": 100 }
+},
+"timestamp": "2026-04-15T10:00:00Z"
 }
 ```
 
@@ -114,13 +151,36 @@ Each file:
 
 ### `apptest77 check`
 
-Run all governance rules and report a health score.
+Run all governance rules and report health score with coverage dashboard.
 
 | Option | Description |
 |--------|-------------|
 | `--config <path>` | Config file path (default: auto-discover) |
+| `--detail` | Expand findings to show affected files |
 | `--json` | JSON output for CI |
 | `--strict` | Exit 1 on any error-level finding |
+
+### `apptest77 run`
+
+Discover test batches and run them with coverage collection.
+
+| Option | Description |
+|--------|-------------|
+| `--config <path>` | Config file path |
+| `--app <name>` | Filter to specific app |
+| `--type <name>` | Filter to specific test type |
+| `--dry-run` | Show what would run without executing |
+| `--parallel` | Run batches in parallel |
+
+### `apptest77 report`
+
+Coverage dashboard per app and test type with cross-coverage analysis.
+
+| Option | Description |
+|--------|-------------|
+| `--config <path>` | Config file path |
+| `--app <name>` | Filter to specific app |
+| `--json` | JSON output |
 
 ### `apptest77 affected`
 
@@ -135,7 +195,7 @@ Determine which scopes are impacted by a code change.
 
 ```bash
 apptest77 affected --base main
-echo "src/api/handler.js" | apptest77 affected --stdin
+echo "experience/search/bar.js" | apptest77 affected --stdin
 ```
 
 ### `apptest77 init`
@@ -158,15 +218,15 @@ Flags scopes that have test strategies configured but 0% own coverage. A ghost s
 
 ### `no-redundant-tiers`
 
-Detects when an expensive strategy (e.g. e2e) is fully covered by a cheaper one (e.g. unit). Why pay for E2E when unit already covers the same code?
+Detects when an expensive strategy is fully covered by a cheaper one. Respects `regressions` config - protected files are excluded and the check flips for them.
 
 | Option | Default |
 |--------|---------|
 | `margin` | `5` (%) |
 
-### `no-orphan-tests`
+### `no-dangle-tests`
 
-Flags files that appear in metrics but aren't governed by any scope. Orphan coverage has no owner.
+Flags coverage data files whose scope name doesn't exist in config. Dangling coverage means someone ran tests for a scope nobody is tracking.
 
 ### `no-stale-data`
 
@@ -178,18 +238,20 @@ Checks that metrics files are recent enough to trust.
 
 ### `no-unmapped`
 
-Flags source files that have coverage data but no scope claims them.
+Flags source files within known scopes that have coverage data but no scope's include pattern claims them.
 
 ## Health score
 
-The score is 0-100 across four dimensions:
+Health = coverage x richness.
 
-| Dimension | Points | What it measures |
-|-----------|--------|-----------------|
-| Coverage health | 30 | Are scopes meeting thresholds? |
-| Governance reach | 25 | Are all files governed by a scope? |
-| Data freshness | 15 | Is metrics data recent? |
-| Test efficiency | 30 | No ghosts, no redundant tiers? |
+- **Coverage** is the raw code coverage % across all scopes
+- **Richness** comes from the rule-engine - findings reduce it because ghosts, redundancy, stale data, and dangling tests mean the coverage number is less meaningful than it looks
+
+```
+penalty = min(30, errors * 3 + warnings * 1)
+richness = 100 - penalty
+health = coverage * richness / 100
+```
 
 Grades: A (90+), B (80+), C (70+), D (60+), F (<60)
 
@@ -197,37 +259,45 @@ Grades: A (90+), B (80+), C (70+), D (60+), F (<60)
 
 ```
 apptest77/
-  cli.js              Entry point (3 commands)
-  commands/
-    check.js           Run rules, compute score, format output
-    affected.js        Classify changes, resolve scope impact
-    init.js            Generate starter config
-  core/
-    config.js          Load + validate apptest77.config.js
-    context.js         Build shared context from config + metrics
-    engine.js          Run rules against context, collect findings
-    score.js           Calculate 0-100 health score from findings
-    glob.js            Minimal glob matching (zero deps)
-  rules/
-    index.js           Rule registry
-    min-coverage.js    Threshold check per scope
-    no-ghost-scopes.js Ghost detection (0% own coverage)
-    no-redundant-tiers.js  Redundancy between cheap/expensive strategies
-    no-orphan-tests.js Unowned coverage files
-    no-stale-data.js   Metrics freshness check
-    no-unmapped.js     Ungoverned source files
-  output/
-    console.js         Rich terminal output with score bars
-    json.js            Structured JSON for CI
+cli.js Entry point (5 commands)
+commands/
+check.js Run rules, compute score, format output
+run.js Discover batches, run tests with coverage
+report.js Coverage dashboard per app/test type
+affected.js Classify changes, resolve scope impact
+init.js Generate starter config
+core/
+config.js Load + validate apptest77.config.js
+context.js Build shared context from config + metrics
+rule-engine.js Run rules against context, collect findings
+score.js Health score = coverage x richness
+glob.js Minimal glob matching (zero deps)
+discover.js Filesystem discovery of apps/types/batches
+cross.js Cross-coverage detection between test types
+rules/
+index.js Rule registry
+min-coverage.js Threshold check per scope
+no-ghost-scopes.js Ghost detection (0% own coverage)
+no-redundant-tiers.js Redundancy with regression protection
+no-dangle-tests.js Dangling coverage for unknown scopes
+no-stale-data.js Metrics freshness check
+no-unmapped.js Ungoverned source files
+output/
+console.js Terminal output with scope/type bars + insights
+json.js Structured JSON for CI
+example/
+monorepo.config.js Example monorepo config
+metrics/ Example coverage data per scope/strategy
 ```
 
 ## Tests
 
 ```bash
 npm test
-# 67 tests, 0 dependencies
+# 87 tests, 0 dependencies
 ```
 
 ## License
 
 MIT
+

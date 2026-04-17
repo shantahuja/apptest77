@@ -7,7 +7,7 @@
     "apptest77": "./cli.js"
   },
   "scripts": {
-    "test": "node --test test/**/*.test.js"
+        "test": "node --test --test-name-pattern='.' test/core/*.test.js test/rules/*.test.js test/affected/*.test.js"
   },
   "keywords": [
     "test-governance",

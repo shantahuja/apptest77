@@ -14,7 +14,9 @@
 export function formatJsonReport(engineResult, score, ctx) {
   return {
     score: {
-      coverage: score.total,
+      health: score.health,
+      coverage: score.coverage,
+      richness: score.richness,
       grade: score.grade,
       statements: score.statements,
       covered: score.covered
