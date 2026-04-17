@@ -1,0 +1,68 @@
+/**
+ * Health score calculator.
+ *
+ * Health = coverage + richness.
+ *
+ * Coverage is the raw code coverage % across all scopes.
+ * Richness comes from the rule-engine - rule findings reduce the score
+ * because ghosts, redundancy, stale data, and dangling tests mean
+ * the coverage number is less meaningful than it looks.
+ *
+ * Formula:
+ *   base     = raw coverage %
+ *   penalty  = (errors * 3 + warnings * 1) per finding, capped at 30
+ *   health   = max(0, base - penalty)
+ */
+
+/**
+ * Calculate health score from coverage + rule-engine findings.
+ *
+ * @param {{ findings: Array, ruleResults: object }} engineResult
+ * @param {object} ctx - governance context
+ * @returns {{ health: number, coverage: number, richness: number, grade: string, statements: number, covered: number }}
+ */
+export function calculateScore(engineResult, ctx) {
+  let totalStatements = 0;
+  let totalCovered = 0;
+
+  for (const scopeName of Object.keys(ctx.scopes)) {
+    const strategyMetrics = ctx.metrics[scopeName] || {};
+    for (const data of Object.values(strategyMetrics)) {
+      if (data && data.summary) {
+        totalStatements += data.summary.statements || 0;
+        totalCovered += data.summary.covered || 0;
+      }
+    }
+  }
+
+  const coverage = totalStatements > 0
+    ? Math.round((totalCovered / totalStatements) * 100)
+    : 0;
+
+  // Richness penalty from rule-engine findings
+  const errors = engineResult.findings.filter(f => f.level === 'error').length;
+  const warnings = engineResult.findings.filter(f => f.level === 'warn').length;
+  const penalty = Math.min(30, errors * 3 + warnings * 1);
+  const richness = 100 - penalty;
+
+  // Health = coverage weighted by richness
+  const health = Math.max(0, Math.round((coverage * richness) / 100));
+
+  const total = health;
+  const grade = toGrade(total);
+
+  return {total, health, coverage, richness, grade, statements: totalStatements, covered: totalCovered};
+}
+
+/**
+ * Map a numeric score to a letter grade.
+ */
+function toGrade(score) {
+  if (score >= 90) return 'A';
+  if (score >= 80) return 'B';
+  if (score >= 70) return 'C';
+  if (score >= 60) return 'D';
+  return 'F';
+}
+
+

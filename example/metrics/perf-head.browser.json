@@ -1,0 +1,8 @@
+{
+  "summary": {"statements": 180, "covered": 155, "pct": 86},
+  "files": {
+    "perf-head/render/critical.js": {"statements": 100, "covered": 90},
+    "perf-head/render/lazy.js": {"statements": 80, "covered": 65}
+  },
+  "timestamp": "2026-04-16T10:00:00Z"
+}

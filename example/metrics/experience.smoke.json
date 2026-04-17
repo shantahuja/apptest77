@@ -1,0 +1,8 @@
+{
+  "summary": {"statements": 200, "covered": 90, "pct": 45},
+  "files": {
+    "experience/layout/header.js": {"statements": 100, "covered": 50},
+    "experience/search/bar.js": {"statements": 100, "covered": 40}
+  },
+  "timestamp": "2026-04-16T10:00:00Z"
+}

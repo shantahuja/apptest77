@@ -1,0 +1,8 @@
+{
+  "summary": {"statements": 100, "covered": 0, "pct": 0},
+  "files": {
+    "src/ui/button.js": {"statements": 50, "covered": 0},
+    "src/ui/layout.js": {"statements": 50, "covered": 0}
+  },
+  "timestamp": "2026-04-15T10:00:00Z"
+}

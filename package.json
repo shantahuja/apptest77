@@ -1,0 +1,19 @@
+{
+  "name": "apptest77",
+  "version": "0.1.0",
+  "description": "Test governance linter. Health scores, rule-based checks, and change impact analysis for test suites at scale.",
+  "type": "module",
+  "bin": {
+    "apptest77": "./cli.js"
+  },
+  "scripts": {
+    "test": "node --test test/**/*.test.js"
+  },
+  "keywords": [
+    "test-governance",
+    "coverage-linter",
+    "test-health",
+    "change-impact"
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,9 @@
+{
+  "summary": {"statements": 250, "covered": 150, "pct": 60},
+  "files": {
+    "services/api/handler.js": {"statements": 100, "covered": 70},
+    "services/api/router.js": {"statements": 80, "covered": 50},
+    "services/auth/session.js": {"statements": 70, "covered": 30}
+  },
+  "timestamp": "2026-04-16T10:00:00Z"
+}

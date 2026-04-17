@@ -1,0 +1,8 @@
+{
+  "summary": {"statements": 150, "covered": 60, "pct": 40},
+  "files": {
+    "src/auth/session.js": {"statements": 80, "covered": 30},
+    "src/auth/tokens.js": {"statements": 70, "covered": 30}
+  },
+  "timestamp": "2026-04-15T10:00:00Z"
+}

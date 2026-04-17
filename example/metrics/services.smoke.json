@@ -1,0 +1,8 @@
+{
+  "summary": {"statements": 180, "covered": 0, "pct": 0},
+  "files": {
+    "services/api/handler.js": {"statements": 100, "covered": 0},
+    "services/api/router.js": {"statements": 80, "covered": 0}
+  },
+  "timestamp": "2026-04-16T10:00:00Z"
+}
