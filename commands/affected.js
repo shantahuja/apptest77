@@ -163,7 +163,6 @@ function gitDiff(base) {
     const output = execSync(`git diff --name-only ${base}`, {encoding: 'utf8'});
     return output.split('\n').map(l => l.trim()).filter(Boolean);
   } catch (err) {
-    console.error(`Git diff failed: ${err.message}`);
-    process.exit(1);
+    throw new Error(`Git diff failed: ${err.message}`);
   }
 }

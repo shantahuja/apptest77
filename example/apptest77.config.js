@@ -36,7 +36,6 @@ export default {
     'min-coverage':       {level: 'error', threshold: 80},
     'no-ghost-scopes':    {level: 'warn'},
     'no-redundant-tiers': {level: 'warn', margin: 5},
-    'no-orphan-tests':    {level: 'error'},
     'no-stale-data':      {level: 'off'},
     'no-unmapped':        {level: 'warn'}
   }

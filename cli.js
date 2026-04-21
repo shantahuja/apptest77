@@ -19,6 +19,8 @@ Commands:
   report     Coverage dashboard per app per test type
   check      Run governance rules and report a health score
   affected   Determine which scopes a code change impacts
+  trace      Per-scope coverage matrix with cross-batch detection
+  triage     KEEP/INVESTIGATE verdicts with guardian protection
   init       Generate a starter apptest77.config.js
 
 Options:
@@ -51,6 +53,16 @@ switch (command) {
   case 'affected': {
     const {default: affected} = await import('./commands/affected.js');
     affected(process.argv.slice(3));
+    break;
+  }
+  case 'trace': {
+    const {default: trace} = await import('./commands/trace.js');
+    trace(process.argv.slice(3));
+    break;
+  }
+  case 'triage': {
+    const {default: triage} = await import('./commands/triage.js');
+    triage(process.argv.slice(3));
     break;
   }
   case 'init': {

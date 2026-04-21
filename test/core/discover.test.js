@@ -10,6 +10,7 @@ describe('isTestFile', () => {
   it('matches .test.js', () => assert.ok(isTestFile('foo.test.js')));
   it('matches .spec.ts', () => assert.ok(isTestFile('bar.spec.ts')));
   it('matches .smoke.mjs', () => assert.ok(isTestFile('baz.smoke.mjs')));
+  it('matches .integration.js', () => assert.ok(isTestFile('api.integration.js')));
   it('rejects regular files', () => assert.ok(!isTestFile('index.js')));
   it('rejects .test in path', () => assert.ok(!isTestFile('test.js')));
 });

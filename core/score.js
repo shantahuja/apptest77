@@ -39,10 +39,25 @@ export function calculateScore(engineResult, ctx) {
     ? Math.round((totalCovered / totalStatements) * 100)
     : 0;
 
-  // Richness penalty from rule-engine findings
-  const errors = engineResult.findings.filter(f => f.level === 'error').length;
-  const warnings = engineResult.findings.filter(f => f.level === 'warn').length;
-  const penalty = Math.min(30, errors * 3 + warnings * 1);
+  // Richness penalty from rule-engine findings.
+  // Weighted by rule category so high-impact rules (no data, ghosts) penalize
+  // more heavily than informational ones (redundancy hints).
+  const RULE_WEIGHTS = {
+    'min-coverage':       {error: 5, warn: 2},
+    'no-ghost-scopes':    {error: 4, warn: 2},
+    'no-stale-data':      {error: 4, warn: 2},
+    'no-dangle-tests':    {error: 3, warn: 1},
+    'no-unmapped':        {error: 2, warn: 1},
+    'no-redundant-tiers': {error: 2, warn: 1}
+  };
+  const DEFAULT_WEIGHT = {error: 3, warn: 1};
+
+  let rawPenalty = 0;
+  for (const f of engineResult.findings) {
+    const weights = RULE_WEIGHTS[f.rule] || DEFAULT_WEIGHT;
+    rawPenalty += weights[f.level] || 0;
+  }
+  const penalty = Math.min(30, rawPenalty);
   const richness = 100 - penalty;
 
   // Health = coverage weighted by richness
@@ -64,5 +79,3 @@ function toGrade(score) {
   if (score >= 60) return 'D';
   return 'F';
 }
-
-

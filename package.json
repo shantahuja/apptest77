@@ -7,7 +7,9 @@
     "apptest77": "./cli.js"
   },
   "scripts": {
-        "test": "node --test --test-name-pattern='.' test/core/*.test.js test/rules/*.test.js test/affected/*.test.js"
+    "test": "node --test --experimental-vm-modules test/core/*.test.js test/rules/*.test.js test/affected/*.test.js",
+    "test:trace": "node --experimental-vm-modules cli.js trace",
+    "test:triage": "node --experimental-vm-modules cli.js triage"
   },
   "keywords": [
     "test-governance",

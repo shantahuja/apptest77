@@ -1,10 +1,14 @@
+Regressions happen quickly, and the response needs to be just as fast — **not** only **from the custodians of the repository**. When a **customer** reports an issue, **someone** needs to be able to **quickly map that problem** to the underlying **business need**, even if they are **not close to the code.**
+**Application tests are where that mapping lives.**
+The it() block defines what the **product** does and why in **human-readable terms**, rather than how the code works internally. When those tests are annotated and **tracked through app-test-analyze**, we establish a **direct line from customer problem** → **business need** → **test** → **production code**.
+
 # apptest77
 
 Test governance linter for monorepos. Coverage dashboards, rule-based checks, cross-coverage detection, and change impact analysis.
 
 Think ESLint, but for your test strategy. Define scopes, attach test strategies (playwright, browser, smoke, integration), and get a health score that factors in both coverage and rule-engine richness.
 
-Zero dependencies. Node.js only.
+Zero dependencies. Node.js >= 18 (uses ESM, top-level `await`, `node:` imports).
 
 ## Quick start
 
@@ -106,7 +110,7 @@ export default {
     'no-redundant-tiers': { level: 'warn', margin: 5 },
     'no-dangle-tests':    { level: 'error' },
     'no-stale-data':      { level: 'warn', maxAgeDays: 7 },
-    'no-unmapped':        { level: 'warn' }
+    'no-unmapped':        { level: 'warn' },
   }
 };
 ```
@@ -143,7 +147,7 @@ Each file:
     "experience/layout/header.js": { "statements": 80, "covered": 75 },
     "experience/search/bar.js": { "statements": 120, "covered": 100 }
   },
-  "timestamp": "2026-04-15T10:00:00Z"
+  "timestamp": "2025-04-15T10:00:00Z"
 }
 ```
 
@@ -158,6 +162,7 @@ Run all governance rules and report health score with coverage dashboard.
 | `--config <path>` | Config file path (default: auto-discover) |
 | `--detail` | Expand findings to show affected files |
 | `--json` | JSON output for CI |
+| `--cross` | Include cross-coverage analysis between test types |
 | `--strict` | Exit 1 on any error-level finding |
 
 ### `apptest77 run`
@@ -171,6 +176,7 @@ Discover test batches and run them with coverage collection.
 | `--type <name>` | Filter to specific test type |
 | `--dry-run` | Show what would run without executing |
 | `--parallel` | Run batches in parallel |
+| `--json` | Output results as JSON |
 
 ### `apptest77 report`
 
@@ -180,6 +186,7 @@ Coverage dashboard per app and test type with cross-coverage analysis.
 |--------|-------------|
 | `--config <path>` | Config file path |
 | `--app <name>` | Filter to specific app |
+| `--cross` | Show cross-coverage analysis |
 | `--json` | JSON output |
 
 ### `apptest77 affected`
@@ -226,7 +233,9 @@ Detects when an expensive strategy is fully covered by a cheaper one. Respects `
 
 ### `no-dangle-tests`
 
-Flags coverage data files whose scope name doesn't exist in config. Dangling coverage means someone ran tests for a scope nobody is tracking.
+Two checks:
+1. Flags coverage data files whose scope name doesn't exist in config. Dangling coverage means someone ran tests for a scope nobody is tracking.
+2. Flags test files that appear in metrics but are not claimed by any scope's include patterns. A dangling test runs and produces coverage, but no scope owns the code it exercises.
 
 ### `no-stale-data`
 
@@ -276,12 +285,12 @@ apptest77/
     cross.js             Cross-coverage detection between test types
   rules/
     index.js             Rule registry
-    min-coverage.js      Threshold check per scope
-    no-ghost-scopes.js   Ghost detection (0% own coverage)
+    min-coverage.js        Threshold check per scope
+    no-ghost-scopes.js     Ghost detection (0% own coverage)
     no-redundant-tiers.js  Redundancy with regression protection
-    no-dangle-tests.js   Dangling coverage for unknown scopes
-    no-stale-data.js     Metrics freshness check
-    no-unmapped.js       Ungoverned source files
+    no-dangle-tests.js     Dangling coverage data + unclaimed test files
+    no-stale-data.js       Metrics freshness check
+    no-unmapped.js         Ungoverned source files
   output/
     console.js           Terminal output with scope/type bars + insights
     json.js              Structured JSON for CI
@@ -290,11 +299,26 @@ apptest77/
     metrics/             Example coverage data per scope/strategy
 ```
 
+## How it fits with playwright-batch-runner
+
+```
+playwright-batch-runner          apptest77
+─────────────────────           ──────────
+cli.js (E2E)            ──┐
+smokeRunner.js          ──┤    metrics/
+browserRunner.js        ──┼──> scope.strategy.json ──> check (health score)
+integrationRunner.js    ──┤                        ──> report (dashboard)
+coverageReport.js       ──┘                        ──> affected (change impact)
+analyze.js (batch selection)                       ──> run (batch execution)
+```
+
+`playwright-batch-runner` runs tests and produces coverage. `apptest77` consumes those metrics and governs quality.
+
 ## Tests
 
 ```bash
-npm test
-# 87 tests, 0 dependencies
+pnpm test
+# 88 tests, 0 dependencies
 ```
 
 ## License

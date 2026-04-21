@@ -15,8 +15,18 @@
  * @param {string} path - file path to test
  * @returns {boolean}
  */
+const MAX_PATTERN_LENGTH = 500;
+const regexCache = new Map();
+
 export function simpleMatch(pattern, path) {
-  const regex = patternToRegex(pattern);
+  if (pattern.length > MAX_PATTERN_LENGTH) {
+    throw new Error(`Glob pattern exceeds max length (${MAX_PATTERN_LENGTH}): ${pattern.slice(0, 50)}...`);
+  }
+  let regex = regexCache.get(pattern);
+  if (!regex) {
+    regex = patternToRegex(pattern);
+    regexCache.set(pattern, regex);
+  }
   return regex.test(path);
 }
 

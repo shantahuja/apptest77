@@ -45,8 +45,11 @@ export function checkNoStaleData(ctx, opts = {}) {
         }
       }
 
-      // Check embedded timestamp if present
-      if (data.timestamp) {
+      // Check embedded timestamp if present (skip if already flagged via _lastModified)
+      const alreadyFlagged = findings.some(
+        f => f.scope === scopeName && f.strategy === strategy && f.data?.reason === 'stale'
+      );
+      if (!alreadyFlagged && data.timestamp) {
         const dataTime = new Date(data.timestamp).getTime();
         if (!isNaN(dataTime)) {
           const ageMs = now - dataTime;

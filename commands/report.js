@@ -6,16 +6,9 @@
  */
 import {parseArgs} from 'node:util';
 import {loadConfig} from '../core/config.js';
-import {buildContext} from '../core/context.js';
-import {detectCross, summarizeCross} from '../core/cross.js';
-
-const BOLD = '\x1b[1m';
-const DIM = '\x1b[2m';
-const RESET = '\x1b[0m';
-const RED = '\x1b[31m';
-const GREEN = '\x1b[32m';
-const YELLOW = '\x1b[33m';
-const CYAN = '\x1b[36m';
+import {buildContext, aggregateScope} from '../core/context.js';
+import {crossDataForAllScopes} from '../core/cross.js';
+import {coverageBar, pctColor, BOLD, DIM, RESET, RED, GREEN, YELLOW, CYAN} from '../output/formatting.js';
 
 const HELP = `
 apptest77 report [options]
@@ -80,9 +73,6 @@ export default async function report(argv) {
     const strategyMetrics = ctx.metrics[scopeName] || {};
     const strategies = ctx.scopes[scopeName].strategies || [];
 
-    let scopeStatements = 0;
-    let scopeCovered = 0;
-
     for (const strategy of strategies) {
       const data = strategyMetrics[strategy];
 
@@ -92,10 +82,6 @@ export default async function report(argv) {
       }
 
       const {statements, covered, pct} = data.summary;
-      scopeStatements += statements;
-      scopeCovered += covered;
-      overallStatements += statements;
-      overallCovered += covered;
 
       const bar = coverageBar(pct);
       const pctStr = `${pct}%`.padStart(4);
@@ -105,7 +91,13 @@ export default async function report(argv) {
       console.log(`  ${strategy.padEnd(16)} ${bar} ${pctColor(pct)}${pctStr}${RESET}  ${DIM}(${covered}/${statements})${RESET}${tag}`);
     }
 
-    // Scope total
+    // Scope total (deduplicated via aggregateScope to avoid double-counting
+    // files that appear in multiple strategies)
+    const agg = aggregateScope(ctx, scopeName);
+    const scopeStatements = agg.totalStatements;
+    const scopeCovered = agg.coveredStatements;
+    overallStatements += scopeStatements;
+    overallCovered += scopeCovered;
     const scopePct = scopeStatements > 0
       ? Math.round((scopeCovered / scopeStatements) * 100)
       : 0;
@@ -123,7 +115,7 @@ export default async function report(argv) {
 
   // Cross-coverage
   if (values.cross) {
-    printCrossCoverage(ctx, scopeNames);
+    printCrossCoverage(ctx);
   }
 
   process.exit(0);
@@ -132,61 +124,21 @@ export default async function report(argv) {
 /**
  * Print cross-coverage analysis.
  */
-function printCrossCoverage(ctx, scopeNames) {
+function printCrossCoverage(ctx) {
   console.log(`  ${BOLD}Cross-coverage${RESET}`);
   console.log(`  ${DIM}${'─'.repeat(48)}${RESET}`);
 
-  let anyFound = false;
+  const crossData = crossDataForAllScopes(ctx);
 
-  for (const scopeName of scopeNames) {
-    const strategyMetrics = ctx.metrics[scopeName] || {};
-
-    // Build per-strategy file maps for cross-detection
-    const appMetrics = {};
-    for (const [strategy, data] of Object.entries(strategyMetrics)) {
-      if (data && data.files) {
-        appMetrics[strategy] = data;
-      }
-    }
-
-    if (Object.keys(appMetrics).length < 2) continue;
-
-    const crossEntries = detectCross(appMetrics);
-    if (crossEntries.length === 0) continue;
-
-    anyFound = true;
-    const summary = summarizeCross(crossEntries);
-
-    for (const s of summary) {
-      console.log(`  ${CYAN}${scopeName}${RESET}: ${s.crossType} covers ${s.fileCount} files owned by ${s.ownType} (avg ${s.avgCrossPct}%)`);
-    }
-  }
-
-  if (!anyFound) {
+  if (crossData.length === 0) {
     console.log(`  ${DIM}No significant cross-coverage detected.${RESET}`);
+  } else {
+    for (const s of crossData) {
+      console.log(`  ${CYAN}${s.scope}${RESET}: ${s.crossType} covers ${s.fileCount} files owned by ${s.ownType} (avg ${s.avgCrossPct}%)`);
+    }
   }
 
   console.log('');
-}
-
-/**
- * Build a coverage bar.
- */
-function coverageBar(pct) {
-  const width = 16;
-  const filled = Math.round((pct / 100) * width);
-  const empty = width - filled;
-  const color = pct >= 80 ? GREEN : pct >= 50 ? YELLOW : RED;
-  return `${color}${'█'.repeat(filled)}${DIM}${'░'.repeat(empty)}${RESET}`;
-}
-
-/**
- * Color for a percentage value.
- */
-function pctColor(pct) {
-  if (pct >= 80) return GREEN;
-  if (pct >= 50) return YELLOW;
-  return RED;
 }
 
 /**

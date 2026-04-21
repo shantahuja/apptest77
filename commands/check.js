@@ -8,6 +8,7 @@ import {runChecks} from '../core/rule-engine.js';
 import {calculateScore} from '../core/score.js';
 import {formatConsoleReport} from '../output/console.js';
 import {formatJsonReport} from '../output/json.js';
+import {crossDataForAllScopes} from '../core/cross.js';
 
 const HELP = `
 apptest77 check [options]
@@ -18,6 +19,7 @@ Options:
   --config <path>   Path to config file (default: auto-discover)
   --json            Output as JSON
   --detail          Expand findings to show affected files
+  --cross           Include cross-coverage analysis
   --strict          Exit 1 on any error-level finding
   --help            Show this help
 `;
@@ -29,6 +31,7 @@ export default async function check(argv) {
       config: {type: 'string'},
       json: {type: 'boolean', default: false},
       detail: {type: 'boolean', default: false},
+      cross: {type: 'boolean', default: false},
       strict: {type: 'boolean', default: false},
       help: {type: 'boolean', default: false}
     },
@@ -47,9 +50,12 @@ export default async function check(argv) {
 
   if (values.json) {
     const report = formatJsonReport(engineResult, score, ctx);
+    if (values.cross) {
+      report.crossCoverage = crossDataForAllScopes(ctx);
+    }
     console.log(JSON.stringify(report, null, 2));
   } else {
-    const lines = formatConsoleReport(engineResult, score, ctx, {detail: values.detail});
+    const lines = formatConsoleReport(engineResult, score, ctx, {detail: values.detail, cross: values.cross});
     for (const line of lines) console.log(line);
   }
 
@@ -59,3 +65,4 @@ export default async function check(argv) {
 
   process.exit(0);
 }
+

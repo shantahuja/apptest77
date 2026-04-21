@@ -62,10 +62,13 @@ export async function loadConfig(dir = process.cwd(), explicitPath) {
 /**
  * Walk up from dir looking for a config file.
  */
+const MAX_CONFIG_WALK_DEPTH = 10;
+
 function findConfig(dir) {
   let current = resolve(dir);
   const root = resolve('/');
-  while (current !== root) {
+  let depth = 0;
+  while (current !== root && depth < MAX_CONFIG_WALK_DEPTH) {
     for (const name of CONFIG_NAMES) {
       const candidate = join(current, name);
       if (existsSync(candidate)) return candidate;
@@ -73,6 +76,7 @@ function findConfig(dir) {
     const parent = resolve(current, '..');
     if (parent === current) break;
     current = parent;
+    depth++;
   }
   return null;
 }
@@ -111,9 +115,13 @@ function normalize(raw, configPath) {
   }
 
   // Validate rules
+  const knownRules = new Set(Object.keys(DEFAULTS.rules));
   for (const [name, opts] of Object.entries(config.rules)) {
     if (opts.level && !['error', 'warn', 'off'].includes(opts.level)) {
       throw new Error(`Rule "${name}" level must be error, warn, or off`);
+    }
+    if (!knownRules.has(name)) {
+      console.warn(`[apptest77] Warning: unknown rule "${name}" in config -- will be skipped`);
     }
   }
 

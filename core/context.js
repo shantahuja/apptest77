@@ -79,8 +79,10 @@ function loadAllMetrics(dir) {
 export function aggregateScope(ctx, scopeName) {
   const strategyMetrics = ctx.metrics[scopeName] || {};
   const byStrategy = {};
-  let totalStatements = 0;
-  let coveredStatements = 0;
+
+  // Track per-file best coverage to avoid double-counting files that appear
+  // in multiple strategies (e.g. handler.js in both unit and e2e).
+  const fileMap = new Map(); // file -> {statements, covered}
 
   for (const [strategy, data] of Object.entries(strategyMetrics)) {
     if (!data || !data.summary) continue;
@@ -89,8 +91,39 @@ export function aggregateScope(ctx, scopeName) {
       covered: data.summary.covered || 0,
       pct: data.summary.pct || 0
     };
-    totalStatements += data.summary.statements || 0;
-    coveredStatements += data.summary.covered || 0;
+
+    // Merge file-level data: take max covered per file
+    if (data.files) {
+      for (const [file, fileData] of Object.entries(data.files)) {
+        const existing = fileMap.get(file);
+        const stmts = fileData.statements || 0;
+        const cov = fileData.covered || 0;
+        if (!existing) {
+          fileMap.set(file, {statements: stmts, covered: cov});
+        } else {
+          // Keep the higher coverage for this file
+          existing.covered = Math.max(existing.covered, cov);
+          existing.statements = Math.max(existing.statements, stmts);
+        }
+      }
+    }
+  }
+
+  // Aggregate from deduplicated file map if available, else from summaries
+  let totalStatements = 0;
+  let coveredStatements = 0;
+
+  if (fileMap.size > 0) {
+    for (const {statements, covered} of fileMap.values()) {
+      totalStatements += statements;
+      coveredStatements += covered;
+    }
+  } else {
+    // Fallback: sum strategy summaries (no file-level data available)
+    for (const s of Object.values(byStrategy)) {
+      totalStatements += s.statements;
+      coveredStatements += s.covered;
+    }
   }
 
   const pct = totalStatements > 0

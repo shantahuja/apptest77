@@ -1,0 +1,19 @@
+{
+  "_comment": "Guardian registry. Scopes with guardian tickets are protected from removal by triage.",
+  "experience": {
+    "REG-001": {
+      "description": "checkout flow regression - blank page after payment",
+      "specs": ["checkout.spec.js"]
+    },
+    "REG-002": {
+      "description": "search result ordering broke after index migration",
+      "specs": ["search.spec.js"]
+    }
+  },
+  "services": {
+    "REG-003": {
+      "description": "auth token refresh race condition under load",
+      "specs": ["auth-flow.spec.js"]
+    }
+  }
+}

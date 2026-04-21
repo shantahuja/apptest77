@@ -38,7 +38,7 @@ const STARTER_CONFIG = `export default {
     'min-coverage':       { level: 'error', threshold: 80 },
     'no-ghost-scopes':    { level: 'warn' },
     'no-redundant-tiers': { level: 'warn', margin: 5 },
-    'no-orphan-tests':    { level: 'error' },
+    'no-dangle-tests':    { level: 'error' },
     'no-stale-data':      { level: 'warn', maxAgeDays: 7 },
     'no-unmapped':        { level: 'warn' }
   }

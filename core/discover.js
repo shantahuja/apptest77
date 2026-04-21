@@ -10,7 +10,7 @@
  * Discovery is pure filesystem - no config files needed to define batches.
  * The directory tree IS the config.
  */
-import {existsSync, readdirSync, statSync} from 'node:fs';
+import {existsSync, readdirSync, statSync, lstatSync} from 'node:fs';
 import {join} from 'node:path';
 
 const SKIP = new Set(['node_modules', 'dist', '.git', '__mocks__', 'coverage', 'target']);
@@ -97,6 +97,7 @@ function countTestFiles(dir) {
   try {
     for (const entry of readdirSync(dir)) {
       const full = join(dir, entry);
+      // Use statSync (follows symlinks) so symlinked dirs/files are counted
       const stat = statSync(full);
       if (stat.isDirectory() && !SKIP.has(entry)) {
         count += countTestFiles(full);
@@ -104,7 +105,7 @@ function countTestFiles(dir) {
         count++;
       }
     }
-  } catch { /* unreadable dir */ }
+  } catch { /* unreadable dir or broken symlink */ }
   return count;
 }
 
@@ -112,7 +113,7 @@ function countTestFiles(dir) {
  * Check if a filename looks like a test file.
  */
 function isTestFile(name) {
-  return /\.(test|spec|smoke)\.(js|ts|mjs|cjs|jsx|tsx)$/.test(name);
+  return /\.(test|spec|smoke|integration)\.(js|ts|mjs|cjs|jsx|tsx)$/.test(name);
 }
 
 /**
@@ -122,8 +123,9 @@ function listDirs(dir) {
   try {
     return readdirSync(dir).filter(entry => {
       try {
+        // statSync follows symlinks so symlinked directories are included
         return statSync(join(dir, entry)).isDirectory();
-      } catch { return false; }
+      } catch { return false; } // broken symlink or permission error
     });
   } catch { return []; }
 }

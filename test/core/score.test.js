@@ -31,10 +31,10 @@ describe('calculateScore', () => {
     };
     const score = calculateScore(engineResult, ctx);
     assert.equal(score.coverage, 80);
-    // penalty = 3*1 + 1*2 = 5, richness = 95
-    assert.equal(score.richness, 95);
-    // health = round(80 * 95 / 100) = 76
-    assert.equal(score.health, 76);
+    // weighted penalty: min-coverage error=5, no-ghost-scopes warn=2, no-redundant-tiers warn=1 = 8
+    assert.equal(score.richness, 92);
+    // health = round(80 * 92 / 100) = 74
+    assert.equal(score.health, 74);
   });
 
   it('caps penalty at 30', () => {
