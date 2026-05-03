@@ -54,7 +54,9 @@ export function checkNoRedundantTiers(ctx, opts = {}) {
           if (expData.statements === 0) continue;
 
           const expPct = (expData.covered / expData.statements) * 100;
-          const cheapPct = (cheapData.covered / cheapData.statements) * 100;
+          const cheapPct = cheapData.statements > 0
+            ? (cheapData.covered / cheapData.statements) * 100
+            : 0;
           const isRedundant = cheapPct >= expPct - margin;
 
           // Is this file protected by a regression spec in the expensive tier?

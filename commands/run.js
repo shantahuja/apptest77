@@ -5,9 +5,9 @@
  * test command + --coverage, and saves results to the metrics directory.
  */
 import {parseArgs} from 'node:util';
-import {execSync, spawnSync, spawn} from 'node:child_process';
+import {spawnSync, spawn} from 'node:child_process';
 import {existsSync, mkdirSync, writeFileSync} from 'node:fs';
-import {join, resolve, relative} from 'node:path';
+import {join, resolve} from 'node:path';
 import {loadConfig} from '../core/config.js';
 import {discoverAll} from '../core/discover.js';
 
@@ -53,7 +53,8 @@ function runBatchAsync(item) {
 
     child.on('close', (code) => {
       const duration = Date.now() - start;
-      const exitCode = code || 0;
+      // code is null when the process was killed by a signal — treat as failure
+      const exitCode = code ?? 1;
       resolve({
         app: item.app,
         testType: item.testType,
@@ -164,14 +165,16 @@ export default async function run(argv) {
   console.log(`Running ${plan.length} batch(es) (${mode})...\n`);
 
   if (values.parallel) {
-    // Parallel: run all batches concurrently using async spawn
-    const promises = plan.map((item) => runBatchAsync(item));
-    const parallelResults = await Promise.all(promises);
-    for (const r of parallelResults) {
-      const icon = r.exitCode === 0 ? '\x1b[32m\u2714\x1b[0m' : '\x1b[31m\u2716\x1b[0m';
-      console.log(`  [${r.testType}] ${r.app}/${r.testType}/${r.batch} ${icon} ${r.status} (${Math.round(r.duration / 1000)}s)`);
-      results.push(r);
-    }
+    // Parallel: run all batches concurrently, print each result as it finishes
+    const promises = plan.map((item) =>
+      runBatchAsync(item).then((r) => {
+        const icon = r.exitCode === 0 ? '\x1b[32m\u2714\x1b[0m' : '\x1b[31m\u2716\x1b[0m';
+        console.log(`  [${r.testType}] ${r.app}/${r.testType}/${r.batch} ${icon} ${r.status} (${Math.round(r.duration / 1000)}s)`);
+        results.push(r);
+        return r;
+      })
+    );
+    await Promise.all(promises);
   } else {
     // Sequential: run one at a time
     for (const item of plan) {
@@ -195,7 +198,8 @@ export default async function run(argv) {
           timeout: 300000,
           stdio: ['pipe', 'pipe', 'pipe']
         });
-        exitCode = result.status || 0;
+        // status is null when the process was killed by a signal — treat as failure
+        exitCode = result.status ?? 1;
         stdout = result.stdout || '';
       } catch (err) {
         exitCode = 1;

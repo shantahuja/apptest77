@@ -5,7 +5,8 @@
  * and resolves which scopes need to be tested.
  */
 import {parseArgs} from 'node:util';
-import {execSync} from 'node:child_process';
+import {spawnSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
 import {loadConfig} from '../core/config.js';
 import {simpleMatch} from '../core/glob.js';
 
@@ -148,7 +149,7 @@ export function resolveImpact(sourceFiles, scopes) {
  */
 function readStdin() {
   try {
-    const input = require('node:fs').readFileSync(0, 'utf8');
+    const input = readFileSync(0, 'utf8');
     return input.split('\n').map(l => l.trim()).filter(Boolean);
   } catch {
     return [];
@@ -159,10 +160,9 @@ function readStdin() {
  * Get changed files from git diff.
  */
 function gitDiff(base) {
-  try {
-    const output = execSync(`git diff --name-only ${base}`, {encoding: 'utf8'});
-    return output.split('\n').map(l => l.trim()).filter(Boolean);
-  } catch (err) {
-    throw new Error(`Git diff failed: ${err.message}`);
+  const result = spawnSync('git', ['diff', '--name-only', base], {encoding: 'utf8'});
+  if (result.status !== 0) {
+    throw new Error(`Git diff failed: ${result.stderr || 'unknown error'}`);
   }
+  return result.stdout.split('\n').map(l => l.trim()).filter(Boolean);
 }

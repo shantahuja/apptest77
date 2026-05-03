@@ -7,9 +7,12 @@
     "apptest77": "./cli.js"
   },
   "scripts": {
-    "test": "node --test --experimental-vm-modules test/core/*.test.js test/rules/*.test.js test/affected/*.test.js",
-    "test:trace": "node --experimental-vm-modules cli.js trace",
-    "test:triage": "node --experimental-vm-modules cli.js triage"
+    "test": "node --test test/core/*.test.js test/rules/*.test.js test/affected/*.test.js",
+    "test:trace": "node cli.js trace",
+    "test:triage": "node cli.js triage"
+  },
+  "engines": {
+    "node": ">=21.2.0"
   },
   "keywords": [
     "test-governance",

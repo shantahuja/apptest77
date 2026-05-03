@@ -63,7 +63,9 @@ function patternToRegex(pattern) {
       // Already processed from brace expansion
       regex += ch;
       i++;
-    } else if ('.+^${}[]\\'.includes(ch)) {
+    } else if ('.+^$[]\\'.includes(ch)) {
+      // Note: { and } are intentionally excluded — they are consumed by brace
+      // expansion above and never reach this point as literal characters.
       regex += '\\' + ch;
       i++;
     } else {

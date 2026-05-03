@@ -10,7 +10,7 @@
  * Discovery is pure filesystem - no config files needed to define batches.
  * The directory tree IS the config.
  */
-import {existsSync, readdirSync, statSync, lstatSync} from 'node:fs';
+import {existsSync, readdirSync, statSync} from 'node:fs';
 import {join} from 'node:path';
 
 const SKIP = new Set(['node_modules', 'dist', '.git', '__mocks__', 'coverage', 'target']);

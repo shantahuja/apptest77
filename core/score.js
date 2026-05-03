@@ -13,6 +13,7 @@
  *   penalty  = (errors * 3 + warnings * 1) per finding, capped at 30
  *   health   = max(0, base - penalty)
  */
+import {aggregateScope} from './context.js';
 
 /**
  * Calculate health score from coverage + rule-engine findings.
@@ -25,14 +26,12 @@ export function calculateScore(engineResult, ctx) {
   let totalStatements = 0;
   let totalCovered = 0;
 
+  // Use aggregateScope (file-level deduplication) so files appearing in
+  // multiple strategies are not counted multiple times — matches the report view.
   for (const scopeName of Object.keys(ctx.scopes)) {
-    const strategyMetrics = ctx.metrics[scopeName] || {};
-    for (const data of Object.values(strategyMetrics)) {
-      if (data && data.summary) {
-        totalStatements += data.summary.statements || 0;
-        totalCovered += data.summary.covered || 0;
-      }
-    }
+    const agg = aggregateScope(ctx, scopeName);
+    totalStatements += agg.totalStatements;
+    totalCovered += agg.coveredStatements;
   }
 
   const coverage = totalStatements > 0

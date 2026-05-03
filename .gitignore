@@ -1,4 +1,15 @@
 node_modules/
 target/
 *.tgz
+
+# Generated metrics and run output
+metrics/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# macOS metadata
 .DS_Store
+**/.DS_Store

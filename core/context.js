@@ -119,7 +119,10 @@ export function aggregateScope(ctx, scopeName) {
       coveredStatements += covered;
     }
   } else {
-    // Fallback: sum strategy summaries (no file-level data available)
+    // Fallback: sum strategy summaries (no file-level data available).
+    // Note: this may overcount files that appear in multiple strategies,
+    // since each strategy's summary is added independently. File-level data
+    // (via collectMetrics with per-file breakdown) avoids this.
     for (const s of Object.values(byStrategy)) {
       totalStatements += s.statements;
       coveredStatements += s.covered;

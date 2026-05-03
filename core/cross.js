@@ -114,7 +114,7 @@ export function crossDataForAllScopes(ctx) {
 
     if (Object.keys(appMetrics).length < 2) continue;
 
-    const crossEntries = detectCross(appMetrics);
+    const crossEntries = detectCross(appMetrics, ctx.scopes[scopeName].regressions || {});
     if (crossEntries.length === 0) continue;
 
     const summary = summarizeCross(crossEntries);
@@ -148,6 +148,7 @@ export function summarizeCross(crossEntries) {
     ownType: b.ownType,
     crossType: b.crossType,
     fileCount: b.files.length,
+    files: b.files,
     avgCrossPct: Math.round(b.totalPct / b.files.length)
   })).sort((a, b) => b.fileCount - a.fileCount);
 }

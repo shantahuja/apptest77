@@ -247,10 +247,6 @@ function buildInsights(ctx, engineResult, strategyTotals) {
   // Redundancy summary
   const redundant = engineResult.findings.filter(f => f.rule === 'no-redundant-tiers');
   if (redundant.length > 0) {
-    let totalSaved = 0;
-    for (const r of redundant) {
-      if (r.data && r.data.totalFiles) totalSaved += r.data.totalFiles;
-    }
     insights.push({
       icon: ICONS.info,
       text: `${redundant.length} redundant tier(s) found. Cheaper strategies already cover the same files. Potential to reduce CI time.`

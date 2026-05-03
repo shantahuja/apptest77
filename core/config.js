@@ -114,11 +114,21 @@ function normalize(raw, configPath) {
     };
   }
 
+  // Validate strategies
+  for (const [name, def] of Object.entries(config.strategies)) {
+    if (def.cost !== undefined && (typeof def.cost !== 'number' || def.cost < 0)) {
+      throw new Error(`Strategy "${name}" cost must be a non-negative number`);
+    }
+  }
+
   // Validate rules
   const knownRules = new Set(Object.keys(DEFAULTS.rules));
   for (const [name, opts] of Object.entries(config.rules)) {
     if (opts.level && !['error', 'warn', 'off'].includes(opts.level)) {
       throw new Error(`Rule "${name}" level must be error, warn, or off`);
+    }
+    if (opts.threshold !== undefined && (typeof opts.threshold !== 'number' || opts.threshold < 0 || opts.threshold > 100)) {
+      throw new Error(`Rule "${name}" threshold must be a number between 0 and 100`);
     }
     if (!knownRules.has(name)) {
       console.warn(`[apptest77] Warning: unknown rule "${name}" in config -- will be skipped`);
